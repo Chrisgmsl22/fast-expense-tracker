@@ -55,6 +55,50 @@ starts from a truncated database (`tests/integration/truncate.ts`).
 Every test covers **happy path + each error path + the edge cases you can name** —
 not just success.
 
+## QA scenario matrix
+
+Before coding, derive scenarios from acceptance criteria and affected user flows,
+including the paths that should be refused. The implementer owns execution;
+an independent reviewer challenges the matrix and verifies the evidence.
+For a critical PR, the separate QA reviewer derives its own cases before reading
+implementation conclusions.
+
+Record each applicable scenario in the PR Test plan using:
+
+| ID / scenario                     | Setup and action                                              | Expected result    | Observed / status      | Evidence                            |
+| --------------------------------- | ------------------------------------------------------------- | ------------------ | ---------------------- | ----------------------------------- |
+| Q1 / example: another user's card | Two invented users; submit user B's card while signed in as A | Rejected; no write | Pending until executed | Integration test or sanitized trace |
+
+Use Pass, Fail, Blocked, or N/A. A planned test is Pending until it has a
+recorded observation. Name the reason for Blocked or N/A. A Blocked required
+scenario or Fail prevents a clean verdict; fix a failure and re-run it. Do not
+add an N/A row for every irrelevant condition on a routine PR.
+
+For changed behavior, consider these scenario families and include the ones
+that apply. At elevated or critical risk, state why any potentially significant
+family is excluded:
+
+- Happy path and regression pins for existing behavior, including alternate flows.
+- Invalid, missing, empty, duplicate, unexpected, and boundary values (dates,
+  timezones, limits, rounding and historical splits where money is affected).
+- Unauthenticated, unauthorized, or wrong-user access with two invented users;
+  failures must leave records and state unchanged.
+- State transitions, cancel/back/refresh, stale state, repeat submission,
+  expiry and revocation where applicable.
+- Dependency/DB/network errors, partial writes, transactions, retry and
+  concurrent actions; verify the final persisted result and recovery.
+- Schema and contract compatibility, migration data preservation, safe rollout
+  and rollback or recovery where the change affects them.
+- Affected browser flows, empty/loading/error states, accessibility and
+  localization, desktop and mobile for visible changes.
+
+Prefer deterministic automated tests for repeatable cases and guard tests that
+fail without the fix. Use real integrations for database/protocol behavior
+and a real browser for user journeys. Verify meaningful outcomes (including
+absence of writes, correct ownership and state) rather than just status codes.
+The matrix links each high-risk case to the exact test name/file, command or
+browser evidence; coverage percentages cannot substitute for these assertions.
+
 ### What NOT to unit-test
 
 Server components / route files (`app/**/{page,layout,loading,error}.tsx`),
@@ -124,6 +168,30 @@ be checked side by side: `pnpm -C <worktree> dev --port 3002`.
 label and empty state on the page tells one story. Most defects here are one
 element contradicting another, not one element wrong on its own.
 
+## Frontend screenshots
+
+Capture evidence from the final changed behavior, using the real browser pass
+with invented data. For each affected screen or flow, verify desktop at the
+actual dev-machine logical size (record the dimensions) and mobile around
+390×844. Include labeled screenshots for each distinct changed visual state
+that matters to the acceptance criteria, with representative desktop and mobile
+evidence; include errors and empty states when changed. Use before/after images
+for layout regressions when that clarifies the fix. Record the actual steps,
+expected and observed result, browser, viewport and head commit.
+
+Put images next to their case in the initial PR body. Use the repository's
+existing attachment process or an approved GitHub-hosted path; use durable links
+that a reviewer can open. Inspect images and redact or recapture before upload:
+no real financial data, account details, tokens/codes, auth URLs containing
+secrets, cookies, session IDs, headers, credentials, or private browser/system
+information. Use test records only; do not add transient image files to the
+source tree. For invisible behavior, use sanitized command/test output instead.
+
+A screenshot alone does not prove functionality. The action and resulting
+state must be verified and recorded. If screenshots cannot be captured or safely
+attached, record the blocker, available evidence and required next step; do not
+pretend the visual evidence gate passed.
+
 ## What tests keep missing
 
 Four classes have each produced a real defect **while the suite was green**.
@@ -185,6 +253,9 @@ gates you did not run. Never call a branch green on one.
 2. `pnpm test:integration` green (if you touched the DB layer).
 3. `pnpm typecheck` + `pnpm lint` clean.
 4. New/changed code has tests covering its branches (error paths included).
-5. **A browser pass on every screen the slice changes**, per the section above.
-6. Any gate you could not run is named in the PR description. An unrun gate is
-   not a passing gate.
+5. **A browser pass and safe screenshot evidence on every affected UI flow**,
+   per the sections above.
+6. QA matrix results recorded; required independent review perspectives clean
+   under [agent-workflow.md](./agent-workflow.md#review-depth-by-impact).
+7. Any gate you could not run is named in the PR description. An unrun gate is
+   not a passing gate; required gates remain blockers.

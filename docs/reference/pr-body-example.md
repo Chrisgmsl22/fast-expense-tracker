@@ -1,6 +1,8 @@
 # Example PR body
 
-This example reformats the verification from [PR #108](https://github.com/Chrisgmsl22/fast-expense-tracker/pull/108) and reuses its three screenshots. The Mermaid diagram is included here to show how a PR can document a workflow.
+This historical example reformats [PR #108](https://github.com/Chrisgmsl22/fast-expense-tracker/pull/108)
+and reuses its screenshots. It demonstrates evidence and explicitly records
+missing gates. It is not a completed example of the current verification policy.
 
 ## Summary
 
@@ -15,6 +17,12 @@ This example reformats the verification from [PR #108](https://github.com/Chrisg
 ## Scope (out)
 
 - Product behavior and database schema changes.
+
+## Risk and review
+
+Routine: documentation of existing screens, no product behavior change.
+An independent review of the documentation and QA evidence would be required
+under today's policy; the source record does not establish that review.
 
 ## Test plan
 
@@ -34,11 +42,27 @@ Used the English app at `5a3d773`, with invented October 2026 data in a local De
 
     ![Add expense form showing MXN 850 as the user's share of MXN 1,250](https://raw.githubusercontent.com/Chrisgmsl22/fast-expense-tracker/cc2badb4eb28c1531f3e72fe9a26b4bea70d1e65/docs/screenshots/add-expense.png)
 
+### QA matrix (historical evidence)
+
+| Scenario             | Setup and action                | Expected                         | Observed / status            | Evidence     |
+| -------------------- | ------------------------------- | -------------------------------- | ---------------------------- | ------------ |
+| Dashboard desktop    | Demo user, populated month      | Fits window                      | Pass, no horizontal overflow | Screenshot 1 |
+| Expense list desktop | Same month                      | Rows fit window                  | Pass                         | Screenshot 2 |
+| Split preview        | MXN 1,250, 68%                  | MXN 850                          | Pass                         | Screenshot 3 |
+| Mobile visuals       | Repeat at about 390×844         | No layout or control regressions | Blocked: not recorded        | None         |
+| Docker setup         | Fresh install, migrate and seed | App starts                       | Blocked: not recorded        | None         |
+
+A new PR with required evidence gaps like these remains blocked until verified.
+
 ### Automated checks
 
 - `pnpm test:coverage` passed with 2,306 tests across 158 files. The existing Vitest coverage-version warning remained.
 - TypeScript, Prettier, Git diff, local link, and image path checks passed.
 - The recorded browser checks cover desktop. The PR did not record mobile verification or a fresh Docker setup run.
+
+## Deployment configuration
+
+N/A: documentation only.
 
 ## Notes
 

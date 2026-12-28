@@ -36,10 +36,14 @@ One **slice** (or chore, or bug) per branch, per PR. The loop:
 1. Pick from _available_ work only. Never claim something marked in-flight —
    another worktree owns it.
 2. Branch off up-to-date `main`: `feat/`, `chore/`, or `docs/`.
-3. Implement with tests. Delegate to the `implementer` subagent by default.
-4. **Review loop** — run the `reviewer` subagent or `/review-changes`, fix every
-   Critical and Warning, then re-review. Repeat until a pass comes back clean.
-   FE slices include a real-browser check. Open the PR only after a clean pass.
+3. Classify the PR by impact and plan its verification with a QA scenario
+   matrix. Implement with tests. Delegate to the `implementer` subagent by default.
+4. **Review loop** — follow the [risk-based review policy](./docs/conventions/agent-workflow.md#review-depth-by-impact).
+   Every PR gets independent code and QA review; elevated and critical PRs
+   require additional independent perspectives. Fix every Critical and Warning,
+   re-run affected checks, and re-review until clean. FE changes require
+   real-browser checks and screenshots on desktop and mobile. Open the PR only
+   after a clean pass and completed evidence in the PR template.
 5. Slice lifecycle before the PR: tick the tasks, copy the Plan block into the PR
    description, delete the Plan block — one commit, same PR.
 
@@ -162,7 +166,7 @@ their area:
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | Layering, repository + DI, test seams | [`architecture.md`](./docs/conventions/architecture.md)                                                                   |
 | React / Next patterns                 | [`frontend.md`](./docs/conventions/frontend.md)                                                                           |
-| What to test, coverage tiers          | [`testing.md`](./docs/conventions/testing.md)                                                                             |
+| What to test, coverage tiers, QA      | [`testing.md`](./docs/conventions/testing.md)                                                                             |
 | Vertical slices, PR shape             | [`pr-strategy.md`](./docs/conventions/pr-strategy.md)                                                                     |
 | Foundation → fan-out → integration    | [`parallel-slicing.md`](./docs/conventions/parallel-slicing.md)                                                           |
 | What the app does, and its trajectory | [`specs/0001-initial-design.md`](./docs/specs/0001-initial-design.md) — §7 maps every slice to its scope and dependencies |
