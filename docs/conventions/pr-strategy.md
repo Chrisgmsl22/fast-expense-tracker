@@ -22,7 +22,7 @@ tested, and merged on its own. "Service + types + unit tests" is one slice;
 
 ## Why this matters even more in an agent-led workflow
 
-When agents implement, the human-review bottleneck moves to *reviewing* PRs.
+When agents implement, the human-review bottleneck moves to _reviewing_ PRs.
 If PRs are large, review becomes rubber-stamp; if PRs are small, review stays
 real. Slice discipline is the single highest-leverage practice in
 agent-led development.
@@ -98,7 +98,7 @@ Context that belongs to the whole change (not a single commit) goes in the **PR 
 ## When to commit
 
 - After completing a slice locally with green tests/lint.
-- Only commit when explicitly asked by the user — never auto-commit.
+- Commit authorized work under [AGENTS.md](../../AGENTS.md); push and open the PR only after the required checks and independent review pass.
 
 ## Branching
 
@@ -111,8 +111,9 @@ Context that belongs to the whole change (not a single commit) goes in the **PR 
 
 **All PRs use the same sections** — slice and non-slice (`docs/`, `chore/`,
 `fix/`) alike. Consistency keeps review predictable. Keep each section tight:
-1–3 bullets, not paragraphs. The Summary is the human- and future-agent-facing
-"why this exists"; the rest scopes and verifies it.
+1–3 bullets where appropriate. The Summary is the human- and future-agent-facing
+"why this exists"; the rest scopes and verifies it. Risk, QA and evidence can
+take more space for higher-impact changes.
 
 - **Slice PRs** populate the sections from the phase file's Plan block (see
   [slice-planning.md](./slice-planning.md)).
@@ -120,19 +121,40 @@ Context that belongs to the whole change (not a single commit) goes in the **PR 
   don't apply (e.g. Scope (out) on a one-line fix) get a short "n/a" rather
   than being dropped.
 
+Use [the current PR template](../../.github/PULL_REQUEST_TEMPLATE.md) and the
+[QA matrix](./testing.md#qa-scenario-matrix). Required reviewers follow
+[the risk policy](./agent-workflow.md#review-depth-by-impact). Record incomplete
+gates as blockers. The example below describes the required sections; it does
+not replace the template.
+
 ```markdown
 ## Summary
+
 1–3 bullets: what shipped and why.
 
 ## Scope (in)
+
 What this PR touches.
 
 ## Scope (out)
+
 Explicitly deferred / not in this PR.
 
+## Risk and review
+
+Risk level and rationale; required perspectives, independent reviewer outcomes,
+reviewed commit, findings fixed and re-reviewed, remaining blockers.
+
 ## Test plan
-Checklist of how to verify locally.
+
+QA scenario matrix with expected/observed outcomes and evidence.
+Automated commands/results and labeled screenshots for visible changes.
+
+## Deployment configuration
+
+Variables, prerequisites, ordered rollout, recovery and smoke checks (or n/a).
 
 ## Notes
+
 Anything reviewer should know (gotchas, follow-ups, etc.)
 ```

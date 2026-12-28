@@ -48,11 +48,12 @@ the user wants to ship it.
 **What it does**:
 
 1. Reads the slice's intended scope
-2. Reads the diff (`git diff main...HEAD`)
+2. Reads the verified diff (`git diff origin/main...HEAD`) and any relevant
+   staged, unstaged or untracked task files; distinguishes unrelated edits
 3. Re-reads affected files in full (not just the diff)
 4. Cross-references against conventions
-5. Produces a structured report: Critical / Important / Nits
-6. Marks slice Approved or Rejected with reasons
+5. Produces a structured report: Critical / Important (Warning) / Nits
+6. Returns Clean or Changes required with reasons for its assigned perspective
 
 **The reviewer is adversarial.** It looks for bugs, convention violations,
 security issues, silent failures, scope creep, and test gaps. It does NOT
@@ -91,23 +92,82 @@ The implementer reads the rest from the repo.
 
 When handing to the `reviewer`:
 
-1. **The branch name** or PR URL
-2. **The slice ID** (so reviewer can find the spec)
-3. **Anything to focus on** (optional — e.g., "auth code, paranoid mode")
+1. **The branch name** or PR URL, current base and head commit, and worktree path
+2. **The slice ID** or approved scope and acceptance criteria
+3. **Risk level and assigned perspective**, QA scenario matrix and relevant
+   contracts or designs
+
+Use fresh reviewer contexts that receive the same scope and change boundary.
+Do not pass prior review verdicts or the implementer's conclusions as evidence.
 
 The reviewer returns a structured report (see its definition for format).
 
+### Review depth by impact
+
+Classify during planning and confirm against the final diff. Risk follows the
+worst credible consequence of a defect, not the number of changed lines. When
+uncertain, use the higher level. Explain the choice in the PR.
+
+| Risk     | Examples                                                                                                                                                                             | Minimum independent review                                                                                                                                                                    |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Routine  | Copy, styling, isolated behavior using an existing contract; non-executable docs                                                                                                     | One reviewer checking code/scope and QA                                                                                                                                                       |
+| Elevated | Multi-layer feature, new UI workflow, public API change, shared abstraction, harness or CI change without a security boundary                                                        | Code reviewer plus a separate reviewer for the applicable specialist perspective(s)                                                                                                           |
+| Critical | Authentication or authorization, session/token lifecycle, sensitive data, financial calculation or ownership, destructive/persistent data migration, deployment or security boundary | Separate reviewers for code, QA, and each applicable specialist perspective, including security for security-sensitive changes and architecture/operations for migrations or protocol changes |
+
+A narrow auth fix is critical. A large mechanical copy update may be routine.
+A change that widens access to user data or changes financial records is never
+routine. Multiple risk triggers accumulate; record why a specialist is not needed
+when the risk suggests one. No specialist review can replace the general code
+review or QA pass.
+
+Select perspectives based on what could break:
+
+| Perspective        | What to inspect                                                                                                                                                    |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Code / correctness | Implementation, error handling, contracts, conventions, regression risk                                                                                            |
+| QA                 | Independently derive missing scenarios from acceptance criteria and changed behavior; challenge test assertions, fixtures, boundaries, negative and recovery paths |
+| Security / privacy | Trust boundaries, user identity and resource ownership, input validation, token/session/replay handling, secrets, logs and leakage                                 |
+| Architecture       | Boundaries, dependencies, compatibility, transaction and concurrency behavior, migrations and shared contracts                                                     |
+| Product / UX       | Acceptance criteria, end-to-end tasks, labels and states, accessibility, responsiveness and localization; identify decisions that need the owner                   |
+| Operations / data  | Migration preservation, configuration, rollback, observability, deploy ordering and smoke checks                                                                   |
+
+Use the `reviewer` agent in separate contexts for required perspectives; named
+specialists are not required. At elevated risk, include product/UX when user
+journeys change and architecture when contracts or layering change. At critical
+risk, schedule every relevant specialist as a separate reviewer, including a
+separate QA reviewer. For example, an OAuth provider change needs all six
+perspectives: code, QA, security, architecture, product/UX and operations/data.
+A reviewer must be independent of the implementer.
+
+The coordinator owns the combined verdict. Independent perspectives may overlap
+and may disagree; consolidate duplicate findings, resolve disagreements from
+evidence, and keep every unresolved Critical or Important (Warning) open. This
+is read-only review fan-out, not parallel implementation. Run checks that share
+mutable resources serially (or with isolated databases, ports and worktrees).
+
 ### The review loop is mandatory before a PR
 
-Review is **not** a one-shot rubber stamp at the end — it's a loop that gates the PR:
+1. Plan and implement using the [QA matrix](./testing.md#qa-scenario-matrix).
+   Reclassify if the actual diff changes risk.
+2. Run required independent reviewers with their assigned perspectives on the
+   exact diff. The general code reviewer still applies all standard lenses.
+   Complete the real-browser check for any FE change.
+3. Fix **every Critical and Important (Warning)**. Update tests and evidence.
+4. Re-run affected checks and re-review fixes plus any affected perspective.
+   Repeat until all required perspectives are clean on the final change
+   boundary. Escalate unresolved decisions or blocked verification to Christian.
+5. Run the full required checks in [testing.md](./testing.md#before-opening-a-pr)
+   and `pnpm test:coverage` for code changes. Keep existing coverage targets
+   (100% logic core, 90% components where measured reliably) and the advisory
+   reporting policy in ADR-0011; no mocked DB tests to increase the number.
+6. Record risk, review results, QA outcomes, screenshots and deployment gates
+   in the PR body. Only after required pre-PR gates pass and the combined review
+   is clean may the coordinator open the PR. Follow [AGENTS.md](../../AGENTS.md)
+   again before calling it merge-ready, including live PR and current main checks.
 
-1. Implementation complete → run the `reviewer` (or the `/review-changes` skill), applying its **full** criteria — including silent-failure / hidden-state / state-UI-sync / user-flow / message-accuracy lenses, **and a real-browser check for any FE slice** (dev server + Playwright MCP).
-2. Fix **every Critical and Warning**.
-3. **Re-review.** Repeat 1–2 until a pass returns no Critical/Warning.
-4. **Run `pnpm test:coverage`** — new/changed code must meet its layer's threshold (100% logic core, 90% components — see [`testing.md`](./testing.md) + [ADR-0011](../decisions/0011-test-coverage-policy.md)). CI reports this; don't make it the first place a gap is found.
-5. Only then open the PR.
-
-Opening a PR without a clean review pass is a process violation (it shipped the 1.4 silent-save-failure into an open PR — see [`../lessons.md`](../lessons.md)).
+A failed or unrun required gate is unresolved. Report its blocker and next action;
+never record it as a pass or call the PR merge-ready. The review verdict is an
+internal recommendation; agents never approve or merge a GitHub PR.
 
 #### FE real-browser check — mechanics
 
@@ -116,7 +176,7 @@ Opening a PR without a clean review pass is a process violation (it shipped the 
 
 ## When NOT to use a subagent
 
-- **Trivial work** (one-file edits, doc tweaks, dependency bumps). Just do it in main thread.
+- **Trivial implementation** (one-file edits, doc tweaks). The main thread may implement routine work; an independent reviewer still checks it before the PR.
 - **Open-ended exploration** ("how should we structure X?"). Use main thread with `Plan` or just talk it through.
 - **Already in flight** in main thread. Don't fork mid-task.
 
@@ -131,10 +191,10 @@ cleanup, a rename across call sites, adding a field to many fixtures, applying a
 per-file worklist. Agents edit disjoint files, never touch the git index, and
 nothing they do depends on another's result.
 
-**Do not fan out when the work is one judgement.** A review, a design decision,
-a debugging hunt, a fix whose shape is not yet known. Splitting these produces
-inconsistent verdicts that a human then has to reconcile — more expensive than
-doing it once.
+**Do not split a single judgement among editing agents.** One coordinator owns
+design decisions, debugging and repair scope. Independent read-only review
+perspectives under the risk policy above are an intentional exception; the
+coordinator reconciles their findings.
 
 **The rules that make it safe**
 
@@ -230,7 +290,7 @@ state = no drift or merge-conflict between concurrent slices. The goal is a
 
 ## Anti-patterns
 
-- **Agent-pile-on**: invoking 5 subagents back-to-back without reviewing between. Always read a subagent's output before invoking the next.
+- **Agent-pile-on**: invoking multiple implementation agents without a defined file boundary or without checking their output. Required independent review perspectives follow the risk policy, with one consolidated verdict.
 - **Reviewer rubber-stamp**: if reviewer keeps saying "approved with no notes," it's not actually adversarial. Sharpen the reviewer prompt.
 - **Skipping reviewer for "small" changes**: small changes are where bugs hide. Especially anything touching auth, env, or migrations.
 - **Bundling slices**: "while we're here, let me also..." → STOP. Open another slice.

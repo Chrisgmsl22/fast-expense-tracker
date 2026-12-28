@@ -74,6 +74,9 @@ Slices that are:
 
 - What needs to be true for this to ship.
 - Tests passing, lint green, manual smoke check (if applicable).
+- Risk level and rationale under [agent-workflow.md](../conventions/agent-workflow.md#review-depth-by-impact).
+- QA scenarios with expected outcomes, required review perspectives, and
+  browser evidence if visible behavior changes.
 
 **Open questions**
 
@@ -91,6 +94,9 @@ Slices that are:
 
 **Scope**: [one sentence describing the user-facing outcome]
 **Out** (optional): [only if something tempting is being deferred]
+
+**Verification**: [risk level, required review perspectives, QA scenarios and
+expected outcomes; browser evidence when visible behavior changes]
 
 ##### Tasks
 
@@ -121,7 +127,9 @@ block) is the same for both — the difference is how much is written upfront.
 2. **Discuss open questions** with user → resolve before coding.
 3. **Implement** (Mode 2 default — `implementer` subagent or main thread).
 4. **Tests + lint + typecheck green** locally.
-5. **Adversarial review** via `reviewer` subagent (recommended for non-trivial slices).
+5. **Adversarial review** with the independent perspectives required by the
+   risk level; fix and re-review until clean. Record QA observations and
+   screenshot evidence in the PR.
 6. **Pre-PR cleanup** (all in one commit, part of the slice's PR):
     - Mark all tasks `[x]` in the phase file.
     - Copy the Plan block content into the PR description (Summary / Scope / Test plan).

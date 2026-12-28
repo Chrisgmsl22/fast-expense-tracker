@@ -82,13 +82,18 @@ one of them left gets surfaced, not silently patched.
    first so you branch off current `main`. In a worktree, the orchestrator already
    set your base — just fetch and confirm. Name it `feat/`, `chore/`, or `docs/`
    plus the item id.
-2. **Implement** exactly the Plan block's Scope (in). Something missing? Surface
-   it before adding.
+2. **Plan QA** from the accepted scope, impact classification and
+   [scenario matrix](../../docs/conventions/testing.md#qa-scenario-matrix).
+   Include negative, boundary and regression cases; report higher risk found in
+   the implementation to the coordinator. Implement exactly Scope (in).
+   Something missing? Surface it before adding.
 3. **Test at the seam** ([`architecture.md`](../../docs/conventions/architecture.md)):
    pure domain → unit tests; action orchestration → unit test with an injected
    fake repository and mocked `auth()`; repository adapter → integration test;
    components → Testing Library, queried by role or label.
-4. **Verify:** `pnpm lint`, `pnpm typecheck`, `pnpm test`. Green before you move on.
+4. **Verify:** `pnpm lint`, `pnpm typecheck`, `pnpm test`, plus DB integration
+   and coverage checks when applicable. Record each QA scenario's expected and
+   observed result and evidence; unrun required cases remain blockers.
 5. **Smoke-test** what you can: start `pnpm dev`, confirm the affected route
    compiles. You have no browser tools, so report what you actually ran — the
    click-through belongs to the main-thread review loop.
@@ -105,10 +110,10 @@ one of them left gets surfaced, not silently patched.
 - **Item + branch**
 - **Files changed** — count, lines added/removed
 - **What shipped** — bullets
-- **Tests added** — which seams, which cases
+- **Tests added** — which seams, guard tests and regression pins, QA matrix with expected/observed results and evidence
 - **Verification** — lint / typecheck / tests, pass or fail with counts; what you
   smoke-tested, or N/A. Report a failure as a failure.
-- **PR description** — paste-ready Summary / Scope / Test plan / Notes
+- **PR description** — current template with risk, QA matrix, review/evidence needs and deployment configuration
 - **Follow-ups** — found but deliberately not bundled
 - **Lifecycle** — tasks ticked, Plan block moved and deleted
 
